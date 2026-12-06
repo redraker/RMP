@@ -70,10 +70,10 @@ public class ConfigurationWindow : Window, IDisposable
             if (image != null)
                 ImGui.Image(image.Handle, availX.ToVector2());
 
-            using (ImRaii.Child("MenuAnd설정tings", ImGui.GetContentRegionAvail()))
+            using (ImRaii.Child("MenuAndSettings", ImGui.GetContentRegionAvail()))
             {
                 DrawMainMenu();
-                DrawGeneral설정tings();
+                DrawGeneralSettings();
             }
         }
 
@@ -81,9 +81,9 @@ public class ConfigurationWindow : Window, IDisposable
 
         ImGui.BeginChild("RightFloat", border: true);
         ImGui.Text($"현재 파일 위치:"); ImGui.SameLine();
-        ImGui.Selectable((Config.저장Location.IsNullOrEmpty() ? "선택된 파일 없음" : Config.저장Location), false, ImGuiSelectableFlags.Disabled);
+        ImGui.Selectable((Config.SaveLocation.IsNullOrEmpty() ? "선택된 파일 없음" : Config.SaveLocation), false, ImGuiSelectableFlags.Disabled);
         ImGui.Text("누락된 가구, 염색이 일치하지 않는 가구, 선택하지 않은 층의 가구는 회색으로 표시됩니다");
-        Draw가구ListRegion();
+        DrawItemListRegion();
         ImGui.EndChild();
         this.FileDialogManager.Draw();
     }
@@ -94,7 +94,7 @@ public class ConfigurationWindow : Window, IDisposable
         ImGui.PushStyleColor(ImGuiCol.TitleBgActive, PURPLE);
         ImGui.PushStyleColor(ImGuiCol.ButtonHovered, PURPLE_ALPHA);
         ImGui.PushStyleColor(ImGuiCol.ButtonActive, PURPLE_ALPHA);
-        ImGui.설정NextWindowSize(new Vector2(680, 550), ImGuiCond.FirstUseEver);
+        ImGui.SetNextWindowSize(new Vector2(680, 550), ImGuiCond.FirstUseEver);
     }
 
     public override void PostDraw()
@@ -118,7 +118,7 @@ public class ConfigurationWindow : Window, IDisposable
         }
     }
 
-    private bool CheckModeFor저장()
+    private bool CheckModeForSave()
     {
         if (Memory.Instance.IsHousingMode()) return true;
 
@@ -127,19 +127,19 @@ public class ConfigurationWindow : Window, IDisposable
         return false;
     }
 
-    private bool CheckModeForLoad(bool 배치 적용Layout = false)
+    private bool CheckModeForLoad(bool ApplyLayout = false)
     {
         if (!Memory.Instance.IsHousingMode())
         {
-            if (배치 적용Layout)
+            if (ApplyLayout)
                 LogError("가구 배치 조정 모드에서만 배치를 불러오고 적용할 수 있습니다.");
 
             return false;
         }
 
-        if (배치 적용Layout)
+        if (ApplyLayout)
         {
-            if (!Memory.Instance.CanEdit가구())
+            if (!Memory.Instance.CanEditItem())
             {
                 LogError("가구 배치 조정 모드에서만 배치를 불러오고 적용할 수 있습니다.");
                 return false;
@@ -147,7 +147,7 @@ public class ConfigurationWindow : Window, IDisposable
         }
         else
         {
-            if (!Memory.Instance.CanEdit가구() && !Memory.Instance.CanDye가구())
+            if (!Memory.Instance.CanEditItem() && !Memory.Instance.CanDyeItem())
             {
                 LogError("가구 배치 조정 모드 또는 가구 염색 모드에서만 배치를 불러올 수 있습니다.");
                 return false;
@@ -157,9 +157,9 @@ public class ConfigurationWindow : Window, IDisposable
         return true;
     }
 
-    private bool CheckModeFor배치 적용Dyes()
+    private bool CheckModeForApplyDyes()
     {
-        if (!Memory.Instance.IsHousingMode() || !Memory.Instance.CanDye가구())
+        if (!Memory.Instance.IsHousingMode() || !Memory.Instance.CanDyeItem())
         {
             LogError("가구 염색 모드에서만 염색 정보를 불러와 적용할 수 있습니다.");
             return false;
@@ -168,9 +168,9 @@ public class ConfigurationWindow : Window, IDisposable
         return true;
     }
 
-    private void 저장LayoutToFile()
+    private void SaveLayoutToFile()
     {
-        if (!CheckModeFor저장()) return;
+        if (!CheckModeForSave()) return;
 
         try
         {
@@ -183,21 +183,21 @@ public class ConfigurationWindow : Window, IDisposable
         }
     }
 
-    private void LoadLayoutFromFile(bool 배치 적용Layout = false)
+    private void LoadLayoutFromFile(bool ApplyLayout = false)
     {
-        if (!Config.저장Location.IsNullOrEmpty())
+        if (!Config.SaveLocation.IsNullOrEmpty())
         {
             try
             {
-                저장LayoutManager.ImportLayout(Config.저장Location);
-                Log(String.Format("가구 {0}개를 불러왔습니다.", Plugin.실내가구List.Count + Plugin.실외가구List.Count));
+                SaveLayoutManager.ImportLayout(Config.SaveLocation);
+                Log(String.Format("가구 {0}개를 불러왔습니다.", Plugin.InteriorItemList.Count + Plugin.ExteriorItemList.Count));
 
-                if (CheckModeForLoad(배치 적용Layout))
+                if (CheckModeForLoad(ApplyLayout))
                 {
                     Plugin.MatchLayout();
                     Config.ResetRecord();
-                    if (배치 적용Layout)
-                        Plugin.배치 적용Layout();
+                    if (ApplyLayout)
+                        Plugin.ApplyLayout();
                 }
                 else
                     Config.ResetRecord();
@@ -209,20 +209,20 @@ public class ConfigurationWindow : Window, IDisposable
         }
     }
 
-    private void 배치 적용DyesFromFile()
+    private void ApplyDyesFromFile()
     {
-        if (!Config.저장Location.IsNullOrEmpty())
+        if (!Config.SaveLocation.IsNullOrEmpty())
         {
             try
             {
-                저장LayoutManager.ImportLayout(Config.저장Location);
-                Log(String.Format("가구 {0}개를 불러왔습니다.", Plugin.실내가구List.Count + Plugin.실외가구List.Count));
+                SaveLayoutManager.ImportLayout(Config.SaveLocation);
+                Log(String.Format("가구 {0}개를 불러왔습니다.", Plugin.InteriorItemList.Count + Plugin.ExteriorItemList.Count));
 
-                if (CheckModeFor배치 적용Dyes())
+                if (CheckModeForApplyDyes())
                 {
                     Plugin.MatchLayout();
                     Config.ResetRecord();
-                    Plugin.배치 적용Dyes();
+                    Plugin.ApplyDyes();
                 }
                 else
                     Config.ResetRecord();
@@ -234,20 +234,20 @@ public class ConfigurationWindow : Window, IDisposable
         }
     }
 
-    private void Place가구sFromFile()
+    private void PlaceItemsFromFile()
     {
-        if (!Config.저장Location.IsNullOrEmpty())
+        if (!Config.SaveLocation.IsNullOrEmpty())
         {
             try
             {
-                저장LayoutManager.ImportLayout(Config.저장Location);
-                Log(String.Format("가구 {0}개를 불러왔습니다.", Plugin.실내가구List.Count + Plugin.실외가구List.Count));
+                SaveLayoutManager.ImportLayout(Config.SaveLocation);
+                Log(String.Format("가구 {0}개를 불러왔습니다.", Plugin.InteriorItemList.Count + Plugin.ExteriorItemList.Count));
 
                 if (CheckModeForLoad())
                 {
                     Plugin.MatchLayout();
                     Config.ResetRecord();
-                    Plugin.배치 적용Layout(true);
+                    Plugin.ApplyLayout(true);
                 }
                 else
                     Config.ResetRecord();
@@ -259,18 +259,18 @@ public class ConfigurationWindow : Window, IDisposable
         }
     }
 
-    private void Draw가구ListRegion()
+    private void DrawItemListRegion()
     {
-        ImGui.BeginChild("가구ListRegion");
+        ImGui.BeginChild("ItemListRegion");
         ImGui.PushStyleColor(ImGuiCol.Header, PURPLE_ALPHA);
         ImGui.PushStyleColor(ImGuiCol.HeaderHovered, PURPLE);
         ImGui.PushStyleColor(ImGuiCol.HeaderActive, PURPLE);
 
-        var furnitureSections = new List<(string label, List<Housing가구> items, List<시설물> fixtures, bool unused)>
+        var furnitureSections = new List<(string label, List<HousingItem> items, List<Fixture> fixtures, bool unused)>
             {
-                ("실내",Plugin.실내가구List, Plugin.Layout.interior시설물, false),
-                ("실외",Plugin.실외가구List, Plugin.Layout.exterior시설물, false),
-                ("미사용", Plugin.미사용가구List, new List<시설물>{ }, true)
+                ("실내",Plugin.InteriorItemList, Plugin.Layout.interiorFixture, false),
+                ("실외",Plugin.ExteriorItemList, Plugin.Layout.exteriorFixture, false),
+                ("미사용", Plugin.UnusedItemList, new List<Fixture>{ }, true)
             };
 
         foreach (var section in furnitureSections)
@@ -279,15 +279,15 @@ public class ConfigurationWindow : Window, IDisposable
 
             if (ImGui.CollapsingHeader($"{section.label} 가구", ImGuiTreeNodeFlags.DefaultOpen))
             {
-                if (section.unused) { Draw가구List(section.items, true); }
-                else { Draw가구List(section.items); }
+                if (section.unused) { DrawItemList(section.items, true); }
+                else { DrawItemList(section.items); }
             }
 
             if (!section.unused)
             {
                 if (ImGui.CollapsingHeader($"{section.label} 시설물", ImGuiTreeNodeFlags.DefaultOpen))
                 {
-                    Draw시설물List(section.fixtures);
+                    DrawFixtureList(section.fixtures);
                 }
             }
             ImGui.PopID();
@@ -296,28 +296,28 @@ public class ConfigurationWindow : Window, IDisposable
         ImGui.EndChild();
     }
 
-    unsafe private void DrawGeneral설정tings()
+    unsafe private void DrawGeneralSettings()
     {
-        if (ImGui.Checkbox("이전 염료 자동 선택", ref Config.SelectPreviousDye)) Config.저장();
-        if (Config.ShowTooltips && ImGui.Is가구Hovered())
-            ImGui.설정Tooltip("가구 염색 메뉴를 열 때 이전에 사용한 염료를 자동으로 선택합니다.\n염색을 진행하려면 직접 확인해야 합니다.");
+        if (ImGui.Checkbox("이전 염료 자동 선택", ref Config.SelectPreviousDye)) Config.Save();
+        if (Config.ShowTooltips && ImGui.IsItemHovered())
+            ImGui.SetTooltip("가구 염색 메뉴를 열 때 이전에 사용한 염료를 자동으로 선택합니다.\n염색을 진행하려면 직접 확인해야 합니다.");
 
-        if (ImGui.Checkbox("염색 확인 자동 진행", ref Config.AutoConfirmDye)) Config.저장();
-        if (Config.ShowTooltips && ImGui.Is가구Hovered())
-            ImGui.설정Tooltip("염색할 때 '예' 버튼을 자동으로 누릅니다.");
+        if (ImGui.Checkbox("염색 확인 자동 진행", ref Config.AutoConfirmDye)) Config.Save();
+        if (Config.ShowTooltips && ImGui.IsItemHovered())
+            ImGui.SetTooltip("염색할 때 '예' 버튼을 자동으로 누릅니다.");
 
-        if (ImGui.Checkbox("희귀 염료 사용", ref Config.UseRareStains)) Config.저장();
-        if (Config.ShowTooltips && ImGui.Is가구Hovered())
-            ImGui.설정Tooltip("순백색, 제트 블랙 등의 희귀 염료도 사용할 수 있습니다.");
+        if (ImGui.Checkbox("희귀 염료 사용", ref Config.UseRareStains)) Config.Save();
+        if (Config.ShowTooltips && ImGui.IsItemHovered())
+            ImGui.SetTooltip("순백색, 제트 블랙 등의 희귀 염료도 사용할 수 있습니다.");
 
-        //ImGui.BeginChild("설정tingsPanel", new Vector2(ImGui.GetContentRegionAvail().X, ImGui.GetFrameHeightWithSpacing() * 7));
-        if (ImGui.Checkbox("가구 이름 표시", ref Config.DrawScreen)) Config.저장();
-        if (Config.ShowTooltips && ImGui.Is가구Hovered())
-            ImGui.설정Tooltip("화면에 가구 이름을 표시합니다.");
+        //ImGui.BeginChild("SettingsPanel", new Vector2(ImGui.GetContentRegionAvail().X, ImGui.GetFrameHeightWithSpacing() * 7));
+        if (ImGui.Checkbox("가구 이름 표시", ref Config.DrawScreen)) Config.Save();
+        if (Config.ShowTooltips && ImGui.IsItemHovered())
+            ImGui.SetTooltip("화면에 가구 이름을 표시합니다.");
 
         //ImGui.SameLine();ImGui.Dummy(new Vector2(10, 0));ImGui.SameLine();
 
-        if (ImGui.Checkbox("도움말 표시", ref Config.ShowTooltips)) Config.저장();
+        if (ImGui.Checkbox("도움말 표시", ref Config.ShowTooltips)) Config.Save();
 
         bool hasFloors = false;
         try
@@ -331,54 +331,54 @@ public class ConfigurationWindow : Window, IDisposable
 
         DrawMainMenuButton($"Teamcraft 내보내기", () =>
         {
-            var all가구sList = new Dictionary<string, int>();
-            for (int i = 0; i < Plugin.실내가구List.Count(); i++)
+            var allItemsList = new Dictionary<string, int>();
+            for (int i = 0; i < Plugin.InteriorItemList.Count(); i++)
             {
-                var itemId = Plugin.실내가구List[i].가구Key.ToString();
-                if (all가구sList.ContainsKey(itemId))
+                var itemId = Plugin.InteriorItemList[i].ItemKey.ToString();
+                if (allItemsList.ContainsKey(itemId))
                 {
-                    all가구sList[itemId]++;
+                    allItemsList[itemId]++;
                 }
                 else
                 {
-                    all가구sList.Add(itemId, 1);
+                    allItemsList.Add(itemId, 1);
                 }
             }
-            for (int i = 0; i < Plugin.실외가구List.Count(); i++)
+            for (int i = 0; i < Plugin.ExteriorItemList.Count(); i++)
             {
-                var itemId = Plugin.실외가구List[i].가구Key.ToString();
-                if (all가구sList.ContainsKey(itemId))
+                var itemId = Plugin.ExteriorItemList[i].ItemKey.ToString();
+                if (allItemsList.ContainsKey(itemId))
                 {
-                    all가구sList[itemId]++;
+                    allItemsList[itemId]++;
                 }
                 else
                 {
-                    all가구sList.Add(itemId, 1);
+                    allItemsList.Add(itemId, 1);
                 }
             }
-            Utils.TeamcraftExport(all가구sList);
+            Utils.TeamcraftExport(allItemsList);
         },
-        Config.저장Location.IsNullOrEmpty(),
+        Config.SaveLocation.IsNullOrEmpty(),
         "가구 목록을 Teamcraft로 가져올 수 있는 링크를 생성합니다.",
         ImGui.GetContentRegionAvail().X);
-        if (Config.저장Location.IsNullOrEmpty())
+        if (Config.SaveLocation.IsNullOrEmpty())
         {
-            if (Config.ShowTooltips && ImGui.Is가구Hovered(ImGuiHoveredFlags.AllowWhenDisabled))
+            if (Config.ShowTooltips && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
             {
-                ImGui.설정Tooltip("내보낼 파일이 선택되지 않았습니다.");
+                ImGui.SetTooltip("내보낼 파일이 선택되지 않았습니다.");
             }
         }
 
         ImGui.Text("배치 간격");
 
         ImGui.Dummy(new Vector2(5, 0)); ImGui.SameLine();
-        ImGui.Push가구Width(60);
+        ImGui.PushItemWidth(60);
         if (ImGui.InputInt("ms", ref Config.LoadInterval))
         {
-            Config.저장();
+            Config.Save();
         }
-        ImGui.Pop가구Width();
-        if (Config.ShowTooltips && ImGui.Is가구Hovered()) ImGui.설정Tooltip("배치 정보를 적용할 때 가구를 하나씩 배치하는 간격입니다. 너무 짧게 설정하면(예: 200ms) 일부 가구 배치가 누락될 수 있습니다.");
+        ImGui.PopItemWidth();
+        if (Config.ShowTooltips && ImGui.IsItemHovered()) ImGui.SetTooltip("배치 정보를 적용할 때 가구를 하나씩 배치하는 간격입니다. 너무 짧게 설정하면(예: 200ms) 일부 가구 배치가 누락될 수 있습니다.");
 
         ImGui.Dummy(new Vector2(10, 0));
 
@@ -389,9 +389,9 @@ public class ConfigurationWindow : Window, IDisposable
             float width = 120;
             ImGui.BeginChild("FloorSelection", new Vector2(width, height), true, ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse);
             //if (ImGui.CollapsingHeader("적용할 층")){
-            if (Memory.Instance.HasUpperFloor() && ImGui.Checkbox("2층", ref Config.UpperFloor)) Config.저장();
-            if (ImGui.Checkbox("1층", ref Config.GroundFloor)) Config.저장();
-            if (ImGui.Checkbox("지하", ref Config.지하)) Config.저장();
+            if (Memory.Instance.HasUpperFloor() && ImGui.Checkbox("2층", ref Config.UpperFloor)) Config.Save();
+            if (ImGui.Checkbox("1층", ref Config.GroundFloor)) Config.Save();
+            if (ImGui.Checkbox("지하", ref Config.Basement)) Config.Save();
             //}
             ImGui.EndChild();
         }
@@ -404,17 +404,17 @@ public class ConfigurationWindow : Window, IDisposable
 
         DrawMainMenuButton($"파일 열기", () =>
         {
-            string saveName = Config.저장Location.IsNullOrEmpty()
+            string saveName = Config.SaveLocation.IsNullOrEmpty()
                 ? "save"
-                : Path.GetFileNameWithoutExtension(Config.저장Location);
+                : Path.GetFileNameWithoutExtension(Config.SaveLocation);
 
             FileDialogManager.OpenFileDialog("배치 파일 선택", ".json", (ok, res) =>
             {
                 if (!ok) return;
-                Config.저장Location = res.FirstOrDefault("");
-                Config.저장();
+                Config.SaveLocation = res.FirstOrDefault("");
+                Config.Save();
                 LoadLayoutFromFile();
-            }, 1, Path.GetDirectoryName(Config.저장Location));
+            }, 1, Path.GetDirectoryName(Config.SaveLocation));
         },
         false,
         "열 파일을 선택합니다.",
@@ -422,59 +422,59 @@ public class ConfigurationWindow : Window, IDisposable
 
         DrawMainMenuButton("배치 적용", () =>
         {
-            Config.저장();
+            Config.Save();
             LoadLayoutFromFile(true);
         },
-        Config.저장Location.IsNullOrEmpty(),
+        Config.SaveLocation.IsNullOrEmpty(),
         "현재 파일 위치의 배치 정보를 적용합니다.",
         menuDimensions.X);
 
         var ctrlKeyPressed = ImGui.GetIO().KeyCtrl;
-        var dyeing가구s = ReMakePlacePlugin.CurrentlyDyeing가구s;
+        var dyeingItems = ReMakePlacePlugin.CurrentlyDyeingItems;
 
-        DrawMainMenuButton(dyeing가구s ? "염색 중지" : "배치 적용 Dyes", () =>
+        DrawMainMenuButton(dyeingItems ? "염색 중지" : "염색 적용", () =>
         {
-            if (dyeing가구s)
+            if (dyeingItems)
             {
-                Plugin.StopDyeing가구s();
+                Plugin.StopDyeingItems();
             }
             else
             {
-                Config.저장();
-                배치 적용DyesFromFile();
+                Config.Save();
+                ApplyDyesFromFile();
             }
         },
-        dyeing가구s ? false : (Config.저장Location.IsNullOrEmpty() || !ctrlKeyPressed),
-        dyeing가구s ? "가구 염색 작업을 중지합니다." :
+        dyeingItems ? false : (Config.SaveLocation.IsNullOrEmpty() || !ctrlKeyPressed),
+        dyeingItems ? "가구 염색 작업을 중지합니다." :
             (ctrlKeyPressed ? "염색을 적용합니다. 가구 염색 창이 열려 있어야 합니다." : "염색을 적용하려면 Ctrl 키를 누르세요."),
         menuDimensions.X);
 
-        //DrawMainMenuButton("가구 배치", () =>
+        //DrawMainMenuButton("Place Items Down", () =>
         //{
-        //    Config.저장();
-        //    Log($"Number of 가구s interior {Plugin.실내가구List.Count}");
-        //    //ReMakePlacePlugin.Place가구Internal();
-        //    //Place가구sFromFile();
+        //    Config.Save();
+        //    Log($"Number of Items interior {Plugin.InteriorItemList.Count}");
+        //    //ReMakePlacePlugin.PlaceItemInternal();
+        //    //PlaceItemsFromFile();
         //},
-        //Config.저장Location.IsNullOrEmpty(),
-        //"소지품 및 보관함의 가구를 배치합니다.",
+        //Config.SaveLocation.IsNullOrEmpty(),
+        //"Tries to place items from Inventory & Storage",
         //menuDimensions.X);
 
         DrawMainMenuButton("다른 이름으로 저장", () =>
         {
-            if (CheckModeFor저장())
+            if (CheckModeForSave())
             {
-                string saveName = Config.저장Location.IsNullOrEmpty()
+                string saveName = Config.SaveLocation.IsNullOrEmpty()
                     ? "save"
-                    : Path.GetFileNameWithoutExtension(Config.저장Location);
+                    : Path.GetFileNameWithoutExtension(Config.SaveLocation);
 
-                FileDialogManager.저장FileDialog("저장 위치 선택", ".json", saveName, "json", (ok, res) =>
+                FileDialogManager.SaveFileDialog("저장 위치 선택", ".json", saveName, "json", (ok, res) =>
                 {
                     if (!ok) return;
-                    Config.저장Location = res;
-                    Config.저장();
-                    저장LayoutToFile();
-                }, Path.GetDirectoryName(Config.저장Location));
+                    Config.SaveLocation = res;
+                    Config.Save();
+                    SaveLayoutToFile();
+                }, Path.GetDirectoryName(Config.SaveLocation));
             }
         },
         false,
@@ -482,9 +482,9 @@ public class ConfigurationWindow : Window, IDisposable
         menuDimensions.X);
 
         DrawMainMenuButton("저장",
-            저장LayoutToFile,
-            Config.저장Location.IsNullOrEmpty(),
-            "저장 layout to current file location",
+            SaveLayoutToFile,
+            Config.SaveLocation.IsNullOrEmpty(),
+            "현재 파일 위치에 배치 정보를 저장합니다.",
             menuDimensions.X);
     }
 
@@ -497,18 +497,18 @@ public class ConfigurationWindow : Window, IDisposable
             onClick();
         ImGui.EndDisabled();
 
-        if (!string.IsNullOrEmpty(tooltip) && ImGui.Is가구Hovered(ImGuiHoveredFlags.AllowWhenDisabled))
-            ImGui.설정Tooltip(tooltip);
+        if (!string.IsNullOrEmpty(tooltip) && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+            ImGui.SetTooltip(tooltip);
     }
 
 
-    private void DrawRow(int i, Housing가구 housing가구, bool show설정Position = true, int childIndex = -1)
+    private void DrawRow(int i, HousingItem housingItem, bool showSetPosition = true, int childIndex = -1)
     {
         ImGui.TableNextColumn();
-        if (show설정Position)
+        if (showSetPosition)
         {
             string uniqueID = childIndex == -1 ? i.ToString() : i.ToString() + "_" + childIndex.ToString();
-            bool noMatch = housing가구.가구Struct == IntPtr.Zero;
+            bool noMatch = housingItem.ItemStruct == IntPtr.Zero;
 
             if (!noMatch)
             {
@@ -518,13 +518,13 @@ public class ConfigurationWindow : Window, IDisposable
                 {
                     Plugin.MatchLayout();
 
-                    if (housing가구.가구Struct != IntPtr.Zero)
+                    if (housingItem.ItemStruct != IntPtr.Zero)
                     {
-                        설정가구Position(housing가구);
+                        SetItemPosition(housingItem);
                     }
                     else
                     {
-                        LogError($"{housing가구.Name}의 위치를 설정할 수 없습니다.");
+                        LogError($"{housingItem.Name}의 위치를 설정할 수 없습니다.");
                     }
                 }
                 ImGui.PopStyleVar(2);
@@ -532,80 +532,80 @@ public class ConfigurationWindow : Window, IDisposable
             ImGui.TableNextColumn();
         }
 
-        var displayName = housing가구.Name;
+        var displayName = housingItem.Name;
 
-        if (Svc.Data.GetExcelSheet<가구>().TryGetRow(housing가구.가구Key, out var item))
+        if (Svc.Data.GetExcelSheet<Item>().TryGetRow(housingItem.ItemKey, out var item))
         {
             DrawIcon(item.Icon, new Vector2(20, 20));
             ImGui.SameLine();
         }
 
-        if (housing가구.가구Struct == IntPtr.Zero)
+        if (housingItem.ItemStruct == IntPtr.Zero)
         {
             ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(0.5f, 0.5f, 0.5f, 1));
         }
         ImGui.Text(displayName);
-        if (ImGui.Is가구Clicked()) ImGui.설정ClipboardText(displayName);
+        if (ImGui.IsItemClicked()) ImGui.SetClipboardText(displayName);
         ImGui.TableNextColumn();
 
-        if (!housing가구.CorrectLocation) ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(0.5f, 0.5f, 0.5f, 1));
-        string posText = $"{housing가구.X:0.0###}, {housing가구.Y:0.0###}, {housing가구.Z:0.0###}";
+        if (!housingItem.CorrectLocation) ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(0.5f, 0.5f, 0.5f, 1));
+        string posText = $"{housingItem.X:0.0###}, {housingItem.Y:0.0###}, {housingItem.Z:0.0###}";
         float posX = (ImGui.GetCursorPosX() + ImGui.GetColumnWidth() - ImGui.CalcTextSize(posText).X - ImGui.GetScrollX());
         if (posX > ImGui.GetCursorPosX())
-            ImGui.설정CursorPosX(posX);
+            ImGui.SetCursorPosX(posX);
         ImGui.Text(posText);
-        if (!housing가구.CorrectLocation) ImGui.PopStyleColor();
+        if (!housingItem.CorrectLocation) ImGui.PopStyleColor();
         ImGui.TableNextColumn();
 
-        if (!housing가구.Correct회전) ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(0.5f, 0.5f, 0.5f, 1));
-        string rotateText = $"{Utils.radToDeg(housing가구.Rotate):0.00##}";
+        if (!housingItem.CorrectRotation) ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(0.5f, 0.5f, 0.5f, 1));
+        string rotateText = $"{Utils.radToDeg(housingItem.Rotate):0.00##}";
         posX = (ImGui.GetCursorPosX() + ImGui.GetColumnWidth() - ImGui.CalcTextSize(rotateText).X - ImGui.GetScrollX());
         if (posX > ImGui.GetCursorPosX())
-            ImGui.설정CursorPosX(posX);
+            ImGui.SetCursorPosX(posX);
         ImGui.Text(rotateText);
-        if (!housing가구.Correct회전) ImGui.PopStyleColor();
+        if (!housingItem.CorrectRotation) ImGui.PopStyleColor();
         ImGui.TableNextColumn();
 
-        var stain = Svc.Data.GetExcelSheet<Stain>().GetRowOrDefault(housing가구.Stain);
+        var stain = Svc.Data.GetExcelSheet<Stain>().GetRowOrDefault(housingItem.Stain);
         var colorName = stain?.Name;
 
-        if (housing가구.Stain != 0)
+        if (housingItem.Stain != 0)
         {
             Utils.StainButton("dye_" + i, stain.Value, new Vector2(20));
             ImGui.SameLine();
 
-            if (!housing가구.DyeMatch) ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(0.5f, 0.5f, 0.5f, 1));
+            if (!housingItem.DyeMatch) ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(0.5f, 0.5f, 0.5f, 1));
             ImGui.Text($"{colorName}");
-            if (!housing가구.DyeMatch) ImGui.PopStyleColor();
+            if (!housingItem.DyeMatch) ImGui.PopStyleColor();
         }
-        else if (housing가구.Material가구Key != 0)
+        else if (housingItem.MaterialItemKey != 0)
         {
-            if (Svc.Data.GetExcelSheet<가구>().TryGetRow(housing가구.Material가구Key, out var mitem))
+            if (Svc.Data.GetExcelSheet<Item>().TryGetRow(housingItem.MaterialItemKey, out var mitem))
             {
-                if (!housing가구.DyeMatch) ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(0.5f, 0.5f, 0.5f, 1));
+                if (!housingItem.DyeMatch) ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(0.5f, 0.5f, 0.5f, 1));
                 DrawIcon(mitem.Icon, new Vector2(20, 20));
                 ImGui.SameLine();
                 ImGui.Text(mitem.Name.ToString());
-                if (!housing가구.DyeMatch) ImGui.PopStyleColor();
+                if (!housingItem.DyeMatch) ImGui.PopStyleColor();
             }
         }
     }
 
-    private void Draw시설물List(List<시설물> fixtureList)
+    private void DrawFixtureList(List<Fixture> fixtureList)
     {
         try
         {
             if (ImGui.Button("비우기"))
             {
-                fixtureList.비우기();
-                Config.저장();
+                fixtureList.Clear();
+                Config.Save();
             }
 
-            if (ImGui.BeginTable("시설물List", 3, ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg | ImGuiTableFlags.Resizable))
+            if (ImGui.BeginTable("FixtureList", 3, ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg | ImGuiTableFlags.Resizable))
             {
-                ImGui.Table설정upColumn("층", ImGuiTableColumnFlags.None, 2);
-                ImGui.Table설정upColumn("시설물", ImGuiTableColumnFlags.None, 1);
-                ImGui.Table설정upColumn("가구", ImGuiTableColumnFlags.None, 5);
+                ImGui.TableSetupColumn("층", ImGuiTableColumnFlags.None, 2);
+                ImGui.TableSetupColumn("시설물", ImGuiTableColumnFlags.None, 1);
+                ImGui.TableSetupColumn("가구", ImGuiTableColumnFlags.None, 5);
                 ImGui.TableHeadersRow();
 
                 foreach (var fixture in fixtureList)
@@ -618,7 +618,7 @@ public class ConfigurationWindow : Window, IDisposable
                     ImGui.Text(fixture.type);
 
                     ImGui.TableNextColumn();
-                    if (Svc.Data.GetExcelSheet<가구>().TryGetRow(fixture.itemId, out var item))
+                    if (Svc.Data.GetExcelSheet<Item>().TryGetRow(fixture.itemId, out var item))
                     {
                         DrawIcon(item.Icon, new Vector2(20, 20));
                         ImGui.SameLine();
@@ -636,11 +636,11 @@ public class ConfigurationWindow : Window, IDisposable
 
     }
 
-    private void Draw가구List(List<Housing가구> itemList, bool is미사용 = false)
+    private void DrawItemList(List<HousingItem> itemList, bool isUnused = false)
     {
         if (ImGui.Button("정렬"))
         {
-            itemList.정렬((x, y) =>
+            itemList.Sort((x, y) =>
             {
                 if (x.Name.CompareTo(y.Name) != 0)
                     return x.Name.CompareTo(y.Name);
@@ -654,13 +654,13 @@ public class ConfigurationWindow : Window, IDisposable
                     return x.Rotate.CompareTo(y.Rotate);
                 return 0;
             });
-            Config.저장();
+            Config.Save();
         }
         ImGui.SameLine();
         if (ImGui.Button("비우기"))
         {
-            itemList.비우기();
-            Config.저장();
+            itemList.Clear();
+            Config.Save();
         }
         ImGui.SameLine();
         if (IconTextButton(FontAwesomeIcon.SyncAlt, "새로고침"))
@@ -669,31 +669,31 @@ public class ConfigurationWindow : Window, IDisposable
         }
 
         // name, position, r, color, set
-        int columns = is미사용 ? 4 : 5;
+        int columns = isUnused ? 4 : 5;
 
 
-        if (ImGui.BeginTable("가구List", columns, ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg | ImGuiTableFlags.Resizable | ImGuiTableFlags.SizingStretchProp | ImGuiTableFlags.Reorderable))
+        if (ImGui.BeginTable("ItemList", columns, ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg | ImGuiTableFlags.Resizable | ImGuiTableFlags.SizingStretchProp | ImGuiTableFlags.Reorderable))
         {
-            if (!is미사용)
+            if (!isUnused)
             {
-                ImGui.Table설정upColumn("설정", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, 25f * ImGuiHelpers.GlobalScale); // Making this fixed with can render it truncated and unreadable on higher scalings
+                ImGui.TableSetupColumn("설정", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, 25f * ImGuiHelpers.GlobalScale); // Making this fixed with can render it truncated and unreadable on higher scalings
             }
 
             // Stretch columns with relative weights
-            ImGui.Table설정upColumn("가구", ImGuiTableColumnFlags.WidthStretch, 1.8f);           // Wider
-            ImGui.Table설정upColumn("위치 (X,Y,Z)", ImGuiTableColumnFlags.WidthStretch, 1.5f);
-            ImGui.Table설정upColumn("회전", ImGuiTableColumnFlags.WidthStretch, 0.5f);
-            ImGui.Table설정upColumn("염료/재질", ImGuiTableColumnFlags.WidthStretch, 1.0f);
+            ImGui.TableSetupColumn("가구", ImGuiTableColumnFlags.WidthStretch, 1.8f);           // Wider
+            ImGui.TableSetupColumn("위치 (X,Y,Z)", ImGuiTableColumnFlags.WidthStretch, 1.5f);
+            ImGui.TableSetupColumn("회전", ImGuiTableColumnFlags.WidthStretch, 0.5f);
+            ImGui.TableSetupColumn("염료/재질", ImGuiTableColumnFlags.WidthStretch, 1.0f);
 
             ImGui.TableHeadersRow();
 
             for (int i = 0; i < itemList.Count(); i++)
             {
-                var housing가구 = itemList[i];
+                var housingItem = itemList[i];
 
                 ImGui.TableNextRow();
-                DrawRow(i, housing가구, !is미사용);
-                if (housing가구.가구Struct == IntPtr.Zero)
+                DrawRow(i, housingItem, !isUnused);
+                if (housingItem.ItemStruct == IntPtr.Zero)
                 {
                     ImGui.PopStyleColor();
                 }
@@ -710,41 +710,41 @@ public class ConfigurationWindow : Window, IDisposable
     protected void DrawScreen()
     {
         if (Config.DrawScreen)
-            Draw가구OnScreen();
+            DrawItemOnScreen();
     }
 
-    private unsafe void Draw가구OnScreen()
+    private unsafe void DrawItemOnScreen()
     {
 
         if (Memory.Instance == null) return;
 
-        var itemList = Memory.Instance.GetCurrentTerritory() == Memory.HousingArea.Indoors ? Plugin.실내가구List : Plugin.실외가구List;
+        var itemList = Memory.Instance.GetCurrentTerritory() == Memory.HousingArea.Indoors ? Plugin.InteriorItemList : Plugin.ExteriorItemList;
 
         for (int i = 0; i < itemList.Count(); i++)
         {
             var player = Svc.Objects.LocalPlayer;
             if (player == null) return;
             var playerPos = player.Position;
-            var housing가구 = itemList[i];
+            var housingItem = itemList[i];
 
-            if (housing가구.가구Struct == IntPtr.Zero) continue;
+            if (housingItem.ItemStruct == IntPtr.Zero) continue;
 
-            var itemStruct = (Housing가구Struct*)housing가구.가구Struct;
+            var itemStruct = (HousingItemStruct*)housingItem.ItemStruct;
 
             var itemPos = new Vector3(itemStruct->Position.X, itemStruct->Position.Y, itemStruct->Position.Z);
-            if (Config.HiddenScreen가구History.IndexOf(i) >= 0) continue;
+            if (Config.HiddenScreenItemHistory.IndexOf(i) >= 0) continue;
             if (Config.DrawDistance > 0 && (playerPos - itemPos).Length() > Config.DrawDistance)
                 continue;
-            var displayName = housing가구.Name;
+            var displayName = housingItem.Name;
             if (Svc.GameGui.WorldToScreen(itemPos, out var screenCoords))
             {
-                ImGui.PushID("Housing가구Window" + i);
-                ImGui.설정NextWindowPos(new Vector2(screenCoords.X, screenCoords.Y));
-                ImGui.설정NextWindowBgAlpha(0.8f);
-                if (ImGui.Begin("Housing가구" + i,
+                ImGui.PushID("HousingItemWindow" + i);
+                ImGui.SetNextWindowPos(new Vector2(screenCoords.X, screenCoords.Y));
+                ImGui.SetNextWindowBgAlpha(0.8f);
+                if (ImGui.Begin("HousingItem" + i,
                     ImGuiWindowFlags.NoDecoration |
                     ImGuiWindowFlags.AlwaysAutoResize |
-                    ImGuiWindowFlags.No저장d설정tings | ImGuiWindowFlags.NoMove |
+                    ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoMove |
                     ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoNav))
                 {
 
@@ -752,17 +752,17 @@ public class ConfigurationWindow : Window, IDisposable
 
                     ImGui.SameLine();
 
-                    if (ImGui.Button("설정" + "##Screen가구" + i.ToString()))
+                    if (ImGui.Button("설정" + "##ScreenItem" + i.ToString()))
                     {
-                        if (!Memory.Instance.CanEdit가구())
+                        if (!Memory.Instance.CanEditItem())
                         {
                             LogError("가구 배치 조정 모드가 아닐 때는 위치를 설정할 수 없습니다.");
                             continue;
                         }
 
-                        설정가구Position(housing가구);
-                        Config.HiddenScreen가구History.Add(i);
-                        Config.저장();
+                        SetItemPosition(housingItem);
+                        Config.HiddenScreenItemHistory.Add(i);
+                        Config.Save();
                     }
 
                     ImGui.SameLine();
