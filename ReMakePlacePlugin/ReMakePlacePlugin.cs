@@ -88,7 +88,7 @@ public class ReMakePlacePlugin : IDalamudPlugin
         {
             Svc.Commands.AddHandler($"/{commandName}", new CommandInfo(CommandHandler)
             {
-                HelpMessage = "load config window."
+                HelpMessage = "설정 창을 엽니다."
             });
         }
 
@@ -103,13 +103,13 @@ public class ReMakePlacePlugin : IDalamudPlugin
         {
             OnTaskException = (task, ex, ref @continue, ref abort) =>
             {
-                LogError($"Error during dyeing task '{task.Name}'.");
+                LogError($"'{task.Name}' 염색 작업 중 오류가 발생했습니다.");
                 TaskManager?.Abort();
                 DyeAllItems();
             },
             OnTaskTimeout = (task, ref remainingTimeMs) =>
             {
-                LogError($"Timeout during dyeing task '{task.Name}'.");
+                LogError($"'{task.Name}' 염색 작업 시간이 초과되었습니다.");
                 TaskManager?.Abort();
                 DyeAllItems();
             },
@@ -179,7 +179,7 @@ public class ReMakePlacePlugin : IDalamudPlugin
         var stuff = GetSelectedHousingItemAddressHook.Original((long)housingManager);
         if (stuff == 0)
         {
-            LogError("No item selected to interact with.");
+            LogError("상호작용할 가구가 선택되지 않았습니다.");
             return;
         }
 
@@ -417,7 +417,7 @@ public class ReMakePlacePlugin : IDalamudPlugin
 
                 if (item.CorrectLocation && item.CorrectRotation)
                 {
-                    Log($"{item.Name} is already correctly placed");
+                    Log($"{item.Name}: 이미 올바른 위치에 배치되어 있습니다.");
                     continue;
                 }
 
@@ -430,7 +430,7 @@ public class ReMakePlacePlugin : IDalamudPlugin
         }
         catch (Exception e)
         {
-            LogError($"Error: {e.Message}", e.StackTrace);
+            LogError($"오류: {e.Message}", e.StackTrace);
         }
 
         Cleanup();
@@ -439,7 +439,7 @@ public class ReMakePlacePlugin : IDalamudPlugin
         {
             Memory.Instance.SetPlaceAnywhere(OriginalPlaceAnywhere);
             CurrentlyPlacingItems = false;
-            Log("Finished applying layout");
+            Log("배치 적용이 완료되었습니다.");
         }
     }
 
@@ -447,13 +447,13 @@ public class ReMakePlacePlugin : IDalamudPlugin
     {
         if (!Memory.Instance.CanEditItem())
         {
-            LogError("Unable to set position outside of Rotate Layout mode");
+            LogError("가구 배치 조정 모드에서만 위치를 설정할 수 있습니다.");
             return;
         }
 
         if (rowItem.ItemStruct == IntPtr.Zero) return;
 
-        Log("Placing " + rowItem.Name);
+        Log("배치 중: " + rowItem.Name);
 
         logHousingDetour = true;
         ApplyChange = true;
@@ -492,12 +492,12 @@ public class ReMakePlacePlugin : IDalamudPlugin
     {
         if (CurrentlyPlacingItems)
         {
-            Log($"Already placing items");
+            Log($"이미 가구를 배치하고 있습니다.");
             return;
         }
 
         CurrentlyPlacingItems = true;
-        Log($"Applying layout with interval of {Config.LoadInterval}ms");
+        Log($"{Config.LoadInterval}ms 간격으로 배치를 적용합니다.");
 
         ItemsToPlace.Clear();
 
@@ -558,12 +558,12 @@ public class ReMakePlacePlugin : IDalamudPlugin
     {
         if (CurrentlyDyeingItems)
         {
-            Log($"Already dyeing items");
+            Log($"이미 가구를 염색하고 있습니다.");
             return;
         }
 
         CurrentlyDyeingItems = true;
-        Log($"Applying dyes with interval of {Config.LoadInterval}ms");
+        Log($"{Config.LoadInterval}ms 간격으로 염색을 적용합니다.");
 
         ItemsToDye.Clear();
 
@@ -596,12 +596,12 @@ public class ReMakePlacePlugin : IDalamudPlugin
 
         if (ItemsToDye.Count == 0)
         {
-            Log("No items need dyeing");
+            Log("염색할 가구가 없습니다.");
             CurrentlyDyeingItems = false;
             return;
         }
 
-        Log($"Found {ItemsToDye.Count} items to dye");
+        Log($"염색할 가구 {ItemsToDye.Count}개를 찾았습니다.");
 
         DyeAllItems();
     }
@@ -613,7 +613,7 @@ public class ReMakePlacePlugin : IDalamudPlugin
             if (ItemsToDye.Count == 0)
             {
                 CurrentlyDyeingItems = false;
-                Log("Finished applying dyes");
+                Log("염색 적용이 완료되었습니다.");
 
                 if (IsAddonReady("ColorantColoring", out var addon))
                     Callback.Fire(addon, true, 2);
@@ -633,9 +633,9 @@ public class ReMakePlacePlugin : IDalamudPlugin
         }
         catch (Exception e)
         {
-            LogError($"Error: {e.Message}", e.StackTrace);
+            LogError($"오류: {e.Message}", e.StackTrace);
             CurrentlyDyeingItems = false;
-            Log("Finished applying dyes with errors");
+            Log("오류가 발생한 상태로 염색 적용이 종료되었습니다.");
         }
     }
 
@@ -656,11 +656,11 @@ public class ReMakePlacePlugin : IDalamudPlugin
 
             MissingDyes.Clear();
 
-            Log("Dyeing process stopped");
+            Log("염색 작업이 중지되었습니다.");
         }
         catch (Exception e)
         {
-            LogError($"Error stopping dyeing process: {e.Message}", e.StackTrace);
+            LogError($"염색 작업 중지 중 오류가 발생했습니다: {e.Message}", e.StackTrace);
         }
     }
 
@@ -668,7 +668,7 @@ public class ReMakePlacePlugin : IDalamudPlugin
     {
         if (!Memory.Instance.CanDyeItem())
         {
-            LogError("Unable to dye item outside of Furnishing Color mode");
+            LogError("가구 염색 모드에서만 가구를 염색할 수 있습니다.");
             StopDyeingItems();
             return;
         }
@@ -681,21 +681,21 @@ public class ReMakePlacePlugin : IDalamudPlugin
 
         if (rowItem.DyeMatch)
         {
-            Log($"{rowItem.Name} is already correctly dyed");
+            Log($"{rowItem.Name}: 이미 올바르게 염색되어 있습니다.");
             DyeAllItems();
             return;
         }
 
         if (RareStains.RareStainIds.Contains(rowItem.Stain) && !Config.UseRareStains)
         {
-            Log($"{rowItem.Name} is dyed with a rare dye, skipping it");
+            Log($"{rowItem.Name}: 희귀 염료가 적용되어 있어 건너뜁니다.");
             DyeAllItems();
             return;
         }
 
         if (MissingDyes.Contains(rowItem.Stain))
         {
-            Log($"Missing dye for {rowItem.Name}, skipping it");
+            Log($"{rowItem.Name}: 염료가 부족하여 건너뜁니다.");
             DyeAllItems();
             return;
         }
@@ -707,7 +707,7 @@ public class ReMakePlacePlugin : IDalamudPlugin
             return;
         }
 
-        Log($"Dyeing {rowItem.Name}");
+        Log($"{rowItem.Name} 염색 중");
 
         // Check if dye addon is open, if yes close it, if not continue
         TaskManager.Enqueue(() =>
@@ -761,7 +761,7 @@ public class ReMakePlacePlugin : IDalamudPlugin
                     if (nineGridNode->Color.RGBA == 0xFFFFFFB2)
                     {
                         // Dye button is disabled, skip item
-                        Log($"Dye button is disabled for {rowItem.Name}, skipping.");
+                        Log($"{rowItem.Name}: 염색 버튼을 사용할 수 없어 건너뜁니다.");
                         TaskManager.Abort();
                         DyeAllItems();
                         return true;
@@ -773,7 +773,7 @@ public class ReMakePlacePlugin : IDalamudPlugin
                 }
                 catch (Exception)
                 {
-                    Log($"Dye button is disabled for {rowItem.Name}, skipping.");
+                    Log($"{rowItem.Name}: 염색 버튼을 사용할 수 없어 건너뜁니다.");
                     TaskManager.Abort();
                     DyeAllItems();
                     return true;
@@ -796,7 +796,7 @@ public class ReMakePlacePlugin : IDalamudPlugin
                     var redCrossImageNode = GenericHelpers.GetNodeByIDChain(addon->RootNode, 1, 22, 34, nodeIndex, 2, 4)->GetAsAtkImageNode();
                     if (redCrossImageNode->IsVisible())
                     {
-                        Log($"Not enough dye for {rowItem.Name}.");
+                        Log($"{rowItem.Name}: 염료가 부족합니다.");
                         MissingDyes.Add(stain.RowId);
                         TaskManager.Abort();
                         DyeAllItems();
@@ -810,7 +810,7 @@ public class ReMakePlacePlugin : IDalamudPlugin
                 }
                 catch (Exception)
                 {
-                    Log($"Not enough dye for {rowItem.Name}.");
+                    Log($"{rowItem.Name}: 염료가 부족합니다.");
                     MissingDyes.Add(stain.RowId);
                     TaskManager.Abort();
                     DyeAllItems();
@@ -1084,7 +1084,7 @@ public class ReMakePlacePlugin : IDalamudPlugin
 
         if (!Svc.Data.GetExcelSheet<TerritoryType>().TryGetRow(territoryId, out var row))
         {
-            LogError($"Cannot identify territory: {territoryId}");
+            LogError($"지역을 확인할 수 없습니다: {territoryId}");
             return;
         }
 
