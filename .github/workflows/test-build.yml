@@ -1,0 +1,55 @@
+name: Korean translation test build
+
+on:
+  push:
+    branches:
+      - korean-translation
+    paths:
+      - "ReMakePlacePlugin/**"
+      - "ReMakePlacePlugin.sln"
+      - ".github/workflows/test-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore dependencies
+        run: dotnet restore ReMakePlacePlugin.sln
+
+      - name: Build plugin
+        run: dotnet build ReMakePlacePlugin.sln --configuration Release --no-restore
+
+      - name: Verify build output and create test ZIP
+        shell: pwsh
+        run: |
+          $output = Join-Path $env:GITHUB_WORKSPACE "bin/Release"
+          if (-not (Test-Path $output)) {
+            throw "Build output directory not found: $output"
+          }
+          $dll = Join-Path $output "ReMakePlacePlugin.dll"
+          if (-not (Test-Path $dll)) {
+            throw "Plugin DLL not found: $dll"
+          }
+          $zip = Join-Path $env:GITHUB_WORKSPACE "ReMakePlacePlugin-Korean-Test.zip"
+          Compress-Archive -Path (Join-Path $output "*") -DestinationPath $zip -Force
+          Write-Host "Created $zip"
+
+      - name: Upload test build
+        uses: actions/upload-artifact@v4
+        with:
+          name: ReMakePlacePlugin-Korean-Test
+          path: ReMakePlacePlugin-Korean-Test.zip
+          if-no-files-found: error
+          retention-days: 14
