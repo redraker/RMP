@@ -699,7 +699,11 @@ public class ConfigurationWindow : Window, IDisposable
 
             ImGui.TableHeadersRow();
 
-            bool filterMissing = ShowMissingFurnitureOnly && Memory.Instance.IsHousingMode() && !isUnused;
+            var currentTerritory = Memory.Instance.GetCurrentTerritory();
+            bool isCurrentTerritoryList = currentTerritory == Memory.HousingArea.Indoors
+                ? ReferenceEquals(itemList, Plugin.InteriorItemList)
+                : ReferenceEquals(itemList, Plugin.ExteriorItemList);
+            bool filterMissing = ShowMissingFurnitureOnly && Memory.Instance.IsHousingMode() && !isUnused && isCurrentTerritoryList;
             var displayItems = itemList
                 .Select((item, index) => new { Item = item, Index = index })
                 .Where(entry => !filterMissing || entry.Item.ItemStruct == IntPtr.Zero)
