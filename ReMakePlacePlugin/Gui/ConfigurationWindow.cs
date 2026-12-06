@@ -23,6 +23,7 @@ namespace ReMakePlacePlugin.Gui;
 public class ConfigurationWindow : Window, IDisposable
 {
     private string CustomTag = string.Empty;
+    private bool ShowMissingFurnitureOnly;
     private readonly Dictionary<uint, uint> iconToFurniture = new() { };
 
     private readonly Vector4 PURPLE = new(0.26275f, 0.21569f, 0.56863f, 1f);
@@ -247,8 +248,7 @@ public class ConfigurationWindow : Window, IDisposable
                 {
                     Plugin.MatchLayout();
                     Config.ResetRecord();
-                    Plugin.ApplyLayout(true);
-                }
+                    Plugin.ApplyLayout(true);                }
                 else
                     Config.ResetRecord();
             }
@@ -497,8 +497,7 @@ public class ConfigurationWindow : Window, IDisposable
             onClick();
         ImGui.EndDisabled();
 
-        if (!string.IsNullOrEmpty(tooltip) && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-            ImGui.SetTooltip(tooltip);
+        if (!string.IsNullOrEmpty(tooltip) && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))            ImGui.SetTooltip(tooltip);
     }
 
 
@@ -638,6 +637,20 @@ public class ConfigurationWindow : Window, IDisposable
 
     private void DrawItemList(List<HousingItem> itemList, bool isUnused = false)
     {
+        if (!isUnused)
+        {
+            bool canCheckInstalled = Memory.Instance.IsHousingMode();
+            ImGui.BeginDisabled(!canCheckInstalled);
+            if (ImGui.Checkbox("미설치 가구만 표시", ref ShowMissingFurnitureOnly))
+            {
+                // The list is filtered at draw time; the source layout remains unchanged.
+            }
+            ImGui.EndDisabled();
+            if (!canCheckInstalled && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+                ImGui.SetTooltip("현재 하우징 배치 모드에서만 설치 여부를 확인할 수 있습니다.");
+            ImGui.SameLine();
+        }
+
         if (ImGui.Button("정렬"))
         {
             itemList.Sort((x, y) =>
@@ -687,12 +700,17 @@ public class ConfigurationWindow : Window, IDisposable
 
             ImGui.TableHeadersRow();
 
-            for (int i = 0; i < itemList.Count(); i++)
+            var displayItems = itemList
+                .Select((item, index) => new { Item = item, Index = index })
+                .Where(entry => !ShowMissingFurnitureOnly || isUnused || entry.Item.ItemStruct == IntPtr.Zero)
+                .ToList();
+
+            for (int i = 0; i < displayItems.Count; i++)
             {
-                var housingItem = itemList[i];
+                var housingItem = displayItems[i].Item;
 
                 ImGui.TableNextRow();
-                DrawRow(i, housingItem, !isUnused);
+                DrawRow(displayItems[i].Index, housingItem, !isUnused);
                 if (housingItem.ItemStruct == IntPtr.Zero)
                 {
                     ImGui.PopStyleColor();
@@ -747,7 +765,6 @@ public class ConfigurationWindow : Window, IDisposable
                     ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoMove |
                     ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoNav))
                 {
-
                     ImGui.Text(displayName);
 
                     ImGui.SameLine();
