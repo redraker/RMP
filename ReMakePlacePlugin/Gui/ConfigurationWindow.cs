@@ -247,7 +247,9 @@ public class ConfigurationWindow : Window, IDisposable
                 if (CheckModeForLoad())
                 {
                     Plugin.MatchLayout();
-                    Config.ResetRecord();                    Plugin.ApplyLayout(true);                }
+                    Config.ResetRecord();
+                    Plugin.ApplyLayout(true);
+                }
                 else
                     Config.ResetRecord();
             }
@@ -496,7 +498,9 @@ public class ConfigurationWindow : Window, IDisposable
             onClick();
         ImGui.EndDisabled();
 
-        if (!string.IsNullOrEmpty(tooltip) && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))            ImGui.SetTooltip(tooltip);    }
+        if (!string.IsNullOrEmpty(tooltip) && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+            ImGui.SetTooltip(tooltip);
+    }
 
 
     private void DrawRow(int i, HousingItem housingItem, bool showSetPosition = true, int childIndex = -1)
@@ -639,10 +643,7 @@ public class ConfigurationWindow : Window, IDisposable
         {
             bool canCheckInstalled = Memory.Instance.IsHousingMode();
             ImGui.BeginDisabled(!canCheckInstalled);
-            if (ImGui.Checkbox("미설치 가구만 표시", ref ShowMissingFurnitureOnly))
-            {
-                // The list is filtered at draw time; the source layout remains unchanged.
-            }
+            ImGui.Checkbox("미설치 가구만 표시", ref ShowMissingFurnitureOnly);
             ImGui.EndDisabled();
             if (!canCheckInstalled && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
                 ImGui.SetTooltip("현재 하우징 배치 모드에서만 설치 여부를 확인할 수 있습니다.");
@@ -747,6 +748,7 @@ public class ConfigurationWindow : Window, IDisposable
             if (housingItem.ItemStruct == IntPtr.Zero) continue;
 
             var itemStruct = (HousingItemStruct*)housingItem.ItemStruct;
+
             var itemPos = new Vector3(itemStruct->Position.X, itemStruct->Position.Y, itemStruct->Position.Z);
             if (Config.HiddenScreenItemHistory.IndexOf(i) >= 0) continue;
             if (Config.DrawDistance > 0 && (playerPos - itemPos).Length() > Config.DrawDistance)
@@ -763,6 +765,7 @@ public class ConfigurationWindow : Window, IDisposable
                     ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoMove |
                     ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoNav))
                 {
+
                     ImGui.Text(displayName);
 
                     ImGui.SameLine();
