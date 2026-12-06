@@ -46,16 +46,17 @@ jobs:
       - name: Verify build output and create test ZIP
         shell: pwsh
         run: |
-          $output = Join-Path $env:GITHUB_WORKSPACE "bin/Release"
-          if (-not (Test-Path $output)) {
-            throw "Build output directory not found: $output"
-          }
+          # Dalamud.NET.Sdk writes the plugin output directly to the repository-level bin directory.
+          $output = Join-Path $env:GITHUB_WORKSPACE "bin"
           $dll = Join-Path $output "ReMakePlacePlugin.dll"
           if (-not (Test-Path $dll)) {
             throw "Plugin DLL not found: $dll"
           }
           $zip = Join-Path $env:GITHUB_WORKSPACE "ReMakePlacePlugin-Korean-Test.zip"
           Compress-Archive -Path (Join-Path $output "*") -DestinationPath $zip -Force
+          if (-not (Test-Path $zip)) {
+            throw "Test ZIP was not created: $zip"
+          }
           Write-Host "Created $zip"
 
       - name: Upload test build
