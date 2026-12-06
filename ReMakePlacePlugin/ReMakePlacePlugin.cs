@@ -898,7 +898,16 @@ public class ReMakePlacePlugin : IDalamudPlugin
         switch (currentTerritory)
         {
             case HousingArea.Indoors:
-                Mem.TryGetNameSortedHousingGameObjectList(out allObjects);
+                // The housing object manager can be temporarily unavailable while entering
+                // a house or refreshing the room. Do not clear existing matches unless the
+                // current object list was retrieved successfully.
+                if (!Mem.TryGetNameSortedHousingGameObjectList(out allObjects) ||
+                    allObjects == null ||
+                    (allObjects.Count == 0 && InteriorItemList.Count > 0))
+                {
+                    return;
+                }
+
                 InteriorItemList.ForEach(item =>
                 {
                     item.ItemStruct = IntPtr.Zero;
