@@ -699,6 +699,7 @@ public class ConfigurationWindow : Window, IDisposable
 
             ImGui.TableHeadersRow();
 
+            // Only compare installed items in the currently active housing area.
             var currentTerritory = Memory.Instance.GetCurrentTerritory();
             bool isCurrentTerritoryList = currentTerritory == Memory.HousingArea.Indoors
                 ? ReferenceEquals(itemList, Plugin.InteriorItemList)
