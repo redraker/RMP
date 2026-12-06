@@ -647,7 +647,25 @@ public class ConfigurationWindow : Window, IDisposable
             ImGui.EndDisabled();
             if (!canCheckInstalled && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
                 ImGui.SetTooltip("현재 하우징 배치 모드에서만 설치 여부를 확인할 수 있습니다.");
-            ImGui.SameLine();
+
+            var currentTerritory = Memory.Instance.GetCurrentTerritory();
+            bool isCurrentTerritoryList = currentTerritory == Memory.HousingArea.Indoors
+                ? ReferenceEquals(itemList, Plugin.InteriorItemList)
+                : ReferenceEquals(itemList, Plugin.ExteriorItemList);
+            if (canCheckInstalled && isCurrentTerritoryList)
+            {
+                ImGui.SameLine();
+                var missingItems = itemList.Where(item => item.ItemStruct == IntPtr.Zero).ToList();
+                ImGui.BeginDisabled(missingItems.Count == 0);
+                if (ImGui.Button("미설치 목록 복사"))
+                {
+                    ImGui.SetClipboardText(string.Join(Environment.NewLine, missingItems.Select(item => item.Name)));
+                    Log($"미설치 가구 {missingItems.Count}개를 클립보드에 복사했습니다.");
+                }
+                ImGui.EndDisabled();
+                if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+                    ImGui.SetTooltip("현재 실내/실외 영역에서 아직 설치되지 않은 가구 이름을 줄바꿈으로 구분해 복사합니다.");
+            }
         }
 
         if (ImGui.Button("정렬"))
