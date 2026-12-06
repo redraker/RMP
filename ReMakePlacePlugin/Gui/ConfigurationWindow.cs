@@ -247,8 +247,7 @@ public class ConfigurationWindow : Window, IDisposable
                 if (CheckModeForLoad())
                 {
                     Plugin.MatchLayout();
-                    Config.ResetRecord();
-                    Plugin.ApplyLayout(true);                }
+                    Config.ResetRecord();                    Plugin.ApplyLayout(true);                }
                 else
                     Config.ResetRecord();
             }
@@ -497,8 +496,7 @@ public class ConfigurationWindow : Window, IDisposable
             onClick();
         ImGui.EndDisabled();
 
-        if (!string.IsNullOrEmpty(tooltip) && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))            ImGui.SetTooltip(tooltip);
-    }
+        if (!string.IsNullOrEmpty(tooltip) && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))            ImGui.SetTooltip(tooltip);    }
 
 
     private void DrawRow(int i, HousingItem housingItem, bool showSetPosition = true, int childIndex = -1)
@@ -700,9 +698,10 @@ public class ConfigurationWindow : Window, IDisposable
 
             ImGui.TableHeadersRow();
 
+            bool filterMissing = ShowMissingFurnitureOnly && Memory.Instance.IsHousingMode() && !isUnused;
             var displayItems = itemList
                 .Select((item, index) => new { Item = item, Index = index })
-                .Where(entry => !ShowMissingFurnitureOnly || isUnused || entry.Item.ItemStruct == IntPtr.Zero)
+                .Where(entry => !filterMissing || entry.Item.ItemStruct == IntPtr.Zero)
                 .ToList();
 
             for (int i = 0; i < displayItems.Count; i++)
@@ -748,7 +747,6 @@ public class ConfigurationWindow : Window, IDisposable
             if (housingItem.ItemStruct == IntPtr.Zero) continue;
 
             var itemStruct = (HousingItemStruct*)housingItem.ItemStruct;
-
             var itemPos = new Vector3(itemStruct->Position.X, itemStruct->Position.Y, itemStruct->Position.Z);
             if (Config.HiddenScreenItemHistory.IndexOf(i) >= 0) continue;
             if (Config.DrawDistance > 0 && (playerPos - itemPos).Length() > Config.DrawDistance)
