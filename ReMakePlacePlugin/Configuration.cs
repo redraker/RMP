@@ -22,6 +22,10 @@ public class Configuration : IPluginConfiguration
 
     public int LoadInterval = 500;
 
+    public float InteriorOffsetX = 0;
+    public float InteriorOffsetY = 0;
+    public float InteriorOffsetZ = 0;
+
     public string SaveLocation = null;
 
     public bool AutoConfirmDye = false;
