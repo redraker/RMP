@@ -488,7 +488,7 @@ public class ReMakePlacePlugin : IDalamudPlugin
         PlaceItem(rowItem.ItemStruct);
     }
 
-    public void ApplyLayout(bool placeItemsOnly = false)
+    public void ApplyLayout(bool placeItemsOnly = false, bool allInteriorFloors = false)
     {
         if (CurrentlyPlacingItems)
         {
@@ -510,7 +510,7 @@ public class ReMakePlacePlugin : IDalamudPlugin
             toBePlaced = new List<HousingItem>();
             foreach (var houseItem in InteriorItemList)
             {
-                if (IsSelectedFloor(houseItem.Y))
+                if (allInteriorFloors || IsSelectedFloor(houseItem.Y))
                 {
                     toBePlaced.Add(houseItem);
                 }
