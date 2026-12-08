@@ -260,6 +260,60 @@ public class ConfigurationWindow : Window, IDisposable
         }
     }
 
+    private void ApplyInteriorOffsetFromFile()
+    {
+        if (Config.SaveLocation.IsNullOrEmpty())
+            return;
+
+        if (Memory.Instance.GetCurrentTerritory() != Memory.HousingArea.Indoors)
+        {
+            LogError("실내 하우징에서만 실내 가구 일괄 이동을 사용할 수 있습니다.");
+            return;
+        }
+
+        if (!CheckModeForLoad(true))
+            return;
+
+        var offset = new Vector3(Config.InteriorOffsetX, Config.InteriorOffsetY, Config.InteriorOffsetZ);
+        if (!float.IsFinite(offset.X) || !float.IsFinite(offset.Y) || !float.IsFinite(offset.Z))
+        {
+            LogError("이동량에는 유효한 숫자를 입력해야 합니다.");
+            return;
+        }
+
+        if (offset == Vector3.Zero)
+        {
+            Log("이동량이 모두 0이므로 실행하지 않았습니다.");
+            return;
+        }
+
+        try
+        {
+            // Re-import every time so repeated use never accumulates offsets in memory or edits the source JSON.
+            SaveLayoutManager.ImportLayout(Config.SaveLocation);
+            Plugin.MatchLayout();
+            Config.ResetRecord();
+
+            int moved = 0;
+            foreach (var item in Plugin.InteriorItemList)
+            {
+                item.X += offset.X;
+                item.Y += offset.Y;
+                item.Z += offset.Z;
+                item.CorrectLocation = false;
+                item.CorrectRotation = false;
+                moved++;
+            }
+
+            Plugin.ApplyLayout(allInteriorFloors: true);
+            Log($"실내 가구 {moved}개에 이동량 ({offset.X:0.##}, {offset.Y:0.##}, {offset.Z:0.##})을 적용합니다.");
+        }
+        catch (Exception e)
+        {
+            LogError($"실내 가구 일괄 이동 오류: {e.Message}", e.StackTrace);
+        }
+    }
+
     private void DrawItemListRegion()
     {
         ImGui.BeginChild("ItemListRegion");
@@ -369,6 +423,20 @@ public class ConfigurationWindow : Window, IDisposable
                 ImGui.SetTooltip("내보낼 파일이 선택되지 않았습니다.");
             }
         }
+
+        ImGui.Separator();
+        ImGui.Text("실내 가구 일괄 이동");
+        ImGui.PushItemWidth(100);
+        if (ImGui.InputFloat("X##InteriorOffset", ref Config.InteriorOffsetX, 0.1f, 1f, "%.2f")) Config.Save();
+        if (ImGui.InputFloat("Y##InteriorOffset", ref Config.InteriorOffsetY, 0.1f, 1f, "%.2f")) Config.Save();
+        if (ImGui.InputFloat("Z##InteriorOffset", ref Config.InteriorOffsetZ, 0.1f, 1f, "%.2f")) Config.Save();
+        ImGui.PopItemWidth();
+        if (Config.ShowTooltips && ImGui.IsItemHovered())
+            ImGui.SetTooltip("입력한 좌표만큼 실내의 모든 층 가구를 평행 이동합니다.");
+        DrawMainMenuButton("실내 전체 이동 적용", ApplyInteriorOffsetFromFile,
+            Config.SaveLocation.IsNullOrEmpty(),
+            "선택된 배치 파일을 다시 불러와 실내 모든 층의 가구에 X/Y/Z 이동량을 적용합니다. 원본 파일은 변경하지 않습니다.",
+            ImGui.GetContentRegionAvail().X);
 
         ImGui.Text("배치 간격");
 
