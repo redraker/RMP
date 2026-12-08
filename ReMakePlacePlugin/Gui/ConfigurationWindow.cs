@@ -287,16 +287,48 @@ public class ConfigurationWindow : Window, IDisposable
             return;
         }
 
+        if (ReMakePlacePlugin.CurrentlyPlacingItems)
+        {
+            LogError("이미 가구 배치 작업이 진행 중입니다. 완료된 후 다시 시도해 주세요.");
+            return;
+        }
+
         try
         {
             // Re-import every time so repeated use never accumulates offsets in memory or edits the source JSON.
             SaveLayoutManager.ImportLayout(Config.SaveLocation);
-            Plugin.MatchLayout();
+
+            // MatchLayout normally respects the user's floor filters. Temporarily enable every floor
+            // so furniture on unselected floors also receives a valid game-object match.
+            bool basement = Config.Basement;
+            bool groundFloor = Config.GroundFloor;
+            bool upperFloor = Config.UpperFloor;
+            int moved = 0;
+            int unmatched = 0;
+            try
+            {
+                Config.Basement = true;
+                Config.GroundFloor = true;
+                Config.UpperFloor = true;
+                Plugin.MatchLayout();
+            }
+            finally
+            {
+                Config.Basement = basement;
+                Config.GroundFloor = groundFloor;
+                Config.UpperFloor = upperFloor;
+            }
+
             Config.ResetRecord();
 
-            int moved = 0;
             foreach (var item in Plugin.InteriorItemList)
             {
+                if (item.ItemStruct == IntPtr.Zero)
+                {
+                    unmatched++;
+                    continue;
+                }
+
                 item.X += offset.X;
                 item.Y += offset.Y;
                 item.Z += offset.Z;
@@ -305,8 +337,15 @@ public class ConfigurationWindow : Window, IDisposable
                 moved++;
             }
 
+            if (moved == 0)
+            {
+                LogError("이동할 수 있는 실내 가구를 찾지 못했습니다. 배치 파일과 현재 실내 가구를 확인해 주세요.");
+                return;
+            }
+
             Plugin.ApplyLayout(allInteriorFloors: true);
-            Log($"실내 가구 {moved}개에 이동량 ({offset.X:0.##}, {offset.Y:0.##}, {offset.Z:0.##})을 적용합니다.");
+            Log($"실내 가구 {moved}개에 이동량 ({offset.X:0.##}, {offset.Y:0.##}, {offset.Z:0.##})을 적용합니다." +
+                (unmatched > 0 ? $" 매칭되지 않은 가구 {unmatched}개는 건너뜁니다." : string.Empty));
         }
         catch (Exception e)
         {
